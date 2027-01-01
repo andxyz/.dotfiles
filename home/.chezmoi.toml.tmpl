@@ -1,0 +1,9 @@
+{{- $groups := list -}}
+{{- if hasKey . "groups" -}}
+{{-   $groups = .groups -}}
+{{- end -}}
+
+sourceDir = {{ .chezmoi.workingTree | quote }}
+
+[data]
+    groups = {{ $groups | toJson }}
