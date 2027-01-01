@@ -16,3 +16,11 @@ chezmoi managed
 
 `chezmoi managed` prints nothing at first, because the `groups` list in `~/.config/chezmoi/chezmoi.toml` is empty.
 Read "A group on another machine" in the migration doc before you add a group name to the list.
+
+## Check a change
+
+```shell
+mise run check
+```
+
+Run the check before each commit. It uses scratch directories, so it does not change a file in `$HOME`.

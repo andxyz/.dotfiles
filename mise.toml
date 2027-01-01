@@ -1,0 +1,6 @@
+[tools]
+shellcheck = "0.12.0"
+
+[tasks.check]
+description = "Check the chezmoi source state and the scripts before a commit"
+run = "bin/check.sh"
