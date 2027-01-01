@@ -110,8 +110,8 @@ Rules for each task:
   Record `shasum` of the two files. Add the `fish` block to `.chezmoiignore`, set `groups = ["fish"]`, and run `chezmoi add ~/.config/fish/config.fish ~/.config/fish/functions/spotify-art.fish`. The files are plain copies.
   chezmoi does not manage the other fish files, because another program writes each one: `fish_variables` (fish), `conf.d/omf.fish` (oh-my-fish), `conf.d/rustup.fish` (rustup), `conf.d/docker.fish` (a setup script of a work project), `functions/wt.fish` and the files in `completions/` (CLIs).
   Done when `chezmoi managed` lists only `.config`, `.config/fish`, `config.fish`, `functions` and `spotify-art.fish`. `chezmoi diff` is empty and `chezmoi verify` exits with 0. With `groups = []`, `chezmoi managed` and `chezmoi apply --dry-run --verbose` print nothing. A config copy without the `groups` line makes `chezmoi --config <copy> diff` stop with a template error. The `shasum` values are the same, and `fish -i -c 'echo ok'` prints `ok` with no error lines.
-- [ ] **T4: Add `mise run check`.**
-  Write `mise.toml` and `bin/check.sh`. The check runs `chezmoi doctor`. It confirms that an empty `groups` list manages nothing. It turns all groups on and runs `chezmoi apply --exclude=encrypted` into a scratch destination. It searches the tracked files for the email, the tailnet name and the home path, with values that it reads from the local chezmoi config and `git config`. It runs `shellcheck` on `bin/`.
+- [x] **T4: Add `mise run check`.**
+  Write `mise.toml` and `bin/check.sh`. `mise.toml` sets the `shellcheck` version. The check runs `chezmoi doctor`. It makes each scratch config with `chezmoi init`, so it also renders `home/.chezmoi.toml.tmpl`. It confirms that an empty `groups` list manages nothing. It reads the group names from `home/.chezmoiignore`, turns all of them on, and runs `chezmoi apply --exclude=encrypted` and `chezmoi verify` with a scratch destination. It searches the files in the index and in the work tree for the email, the tailnet name and the home path, with values that it reads from the local chezmoi config and `git config`. It runs `shellcheck` on `bin/`.
   Done when the check passes on a clean tree, and fails when a staged test file has the home path.
 - [ ] **T5: Add `bin/unlink-target.sh` for machines on the old system.**
   The script does steps 1 to 4 of "A group on another machine": backup, unfold of a linked parent, and a real copy in place of a linked target. `bin/test-unlink-target.sh` builds a scratch `HOME` with a fake old clone and checks that the content is the same and that no link is left on the path. Change that section of this doc to call the script.
@@ -204,7 +204,8 @@ Notes:
 
 ## PII: prompts at `chezmoi init`
 
-T13 adds the first prompts. Each prompt goes into `.chezmoi.toml.tmpl` in the task of the group that needs it:
+T13 adds the first prompts. Each prompt goes into `.chezmoi.toml.tmpl` in the task of the group that needs it.
+The same task gives the scratch config in `bin/check.sh` a test value for the prompt, because the check runs `chezmoi init` with no terminal.
 
 ```toml
 {{- $email := promptStringOnce . "email" "Git email address" -}}
