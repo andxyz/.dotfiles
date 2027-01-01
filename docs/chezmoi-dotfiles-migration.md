@@ -113,8 +113,8 @@ Rules for each task:
 - [x] **T4: Add `mise run check`.**
   Write `mise.toml` and `bin/check.sh`. `mise.toml` sets the `shellcheck` version. The check runs `chezmoi doctor`. It makes each scratch config with `chezmoi init`, so it also renders `home/.chezmoi.toml.tmpl`. It confirms that an empty `groups` list manages nothing. It reads the group names from `home/.chezmoiignore`, turns all of them on, and runs `chezmoi apply --exclude=encrypted` and `chezmoi verify` with a scratch destination. It searches the files in the index and in the work tree for the email, the tailnet name and the home path, with values that it reads from the local chezmoi config and `git config`. It runs `shellcheck` on `bin/`.
   Done when the check passes on a clean tree, and fails when a staged test file has the home path.
-- [ ] **T5: Add `bin/unlink-target.sh` for machines on the old system.**
-  The script does steps 1 to 4 of "A group on another machine": backup, unfold of a linked parent, and a real copy in place of a linked target. `bin/test-unlink-target.sh` builds a scratch `HOME` with a fake old clone and checks that the content is the same and that no link is left on the path. Change that section of this doc to call the script.
+- [x] **T5: Add `bin/unlink-target.sh` for machines on the old system.**
+  The script prepares a target on a machine that uses the old system: it makes a backup, unfolds each linked parent directory, and puts a real copy in place of a linked target. `bin/test-unlink-target.sh` builds a scratch `HOME` with a fake old clone and checks that the content is the same and that no link is left on the path. "A group on another machine" calls the script.
   Done when the test passes on macOS and `shellcheck` is clean.
 - [ ] **T6: Add the Linux container test.**
   Write `bin/test-linux.sh` and the mise task `test-linux`. The test starts an `archlinux` container with the repo mounted read-only. It installs chezmoi and fish, runs `chezmoi init` with test values for the prompts, turns all groups on and runs `chezmoi apply --exclude=encrypted`. It also runs `bin/test-unlink-target.sh` in the container. This task needs colima in the running state.
@@ -170,36 +170,35 @@ chezmoi managed               # prints nothing, because groups is empty
 
 If the old clone is at that path on the machine, give another `--source` path. The `sourceDir` line in the config follows the clone.
 
-Do these steps before the group name goes into `groups`:
+Do this step before the group name goes into `groups`:
 
-1. Make a backup: `tar -czhf ~/fish-before-chezmoi.tgz -C ~ .config/fish`. The `-h` option follows links.
-2. Find the links on the path: `ls -ld ~/.config ~/.config/fish`.
-3. If `~/.config` is a link into the old clone, unfold it. The old installer links the whole `config` directory. The new `~/.config` is a real directory with one link for each entry of the old one, so each app still finds its files.
+1. Prepare the target with `bin/unlink-target.sh` in the chezmoi clone. Run it with `--dry-run` first, which prints the changes and makes none.
 
-   ```sh
-   old=$(readlink ~/.config)
-   mkdir -m 700 ~/.config.new
-   for e in "$old"/* "$old"/.[!.]*; do [ -e "$e" ] && ln -s "$e" ~/.config.new/; done
-   rm ~/.config && mv ~/.config.new ~/.config
+   ```shell
+   cd ~/code/personal/andxyz-dotfiles
+   bin/unlink-target.sh --dry-run ~/.config/fish
+   bin/unlink-target.sh ~/.config/fish
    ```
 
-4. If `~/.config/fish` is a link, replace it with a real copy:
+   The script does three things:
 
-   ```sh
-   cp -RLp ~/.config/fish ~/.config/fish.real && rm ~/.config/fish && mv ~/.config/fish.real ~/.config/fish
-   ```
+   - It makes a backup, `~/config-fish-before-chezmoi-<time>.tgz`. The backup has the content that the links point to.
+   - It unfolds each linked parent directory. The old installer links the whole `config` directory as `~/.config`. The new `~/.config` is a real directory with one link for each entry of the old one, so each app still finds its files.
+   - It replaces a linked target with a real copy.
 
-After steps 3 and 4 the machine reads the same content as before. Then:
+After this step the machine reads the same content as before. Then:
 
-5. Add `fish` to `groups` with `chezmoi edit-config`, and run `chezmoi diff`. The old fish config uses fisher and starship, and the new one uses oh-my-fish and oh-my-posh, so the diff is large. A group from `master` gives no content diff.
-6. For each file, choose one: take the new text, keep local lines with `chezmoi merge <file>`, or put a condition for this OS in the source template and commit it.
-7. Run `chezmoi apply ~/.config/fish`, then start a new fish shell.
-8. To go back, remove `fish` from `groups`. Then restore the backup, or make the old link again.
+2. Add `fish` to `groups` with `chezmoi edit-config`, and run `chezmoi diff`. The old fish config uses fisher and starship, and the new one uses oh-my-fish and oh-my-posh, so the diff is large. A group from `master` gives no content diff.
+3. For each file, choose one: take the new text, keep local lines with `chezmoi merge <file>`, or put a condition for this OS in the source template and commit it.
+4. Run `chezmoi apply ~/.config/fish`, then start a new fish shell.
+5. To go back, remove `fish` from `groups`. Then restore the backup, or make the old link again. The script prints the old target of each link that it unfolds.
 
 Notes:
 
-- A linked file such as `~/.gitconfig` does not need steps 3 and 4. The chezmoi migration page says that `chezmoi apply` replaces the link with the file contents.
-- The chezmoi docs do not say what chezmoi does to a linked directory. Steps 3 and 4 remove those links before chezmoi sees them.
+- chezmoi 2.75.1 replaces a linked directory with a new real directory that has only the managed files. In a test with a linked `.config` and the `fish` group, `chezmoi apply` left only `fish` in `.config`. The old clone kept its files, but the other apps then find no config in `~/.config`. The script unfolds the link first, so the other entries stay.
+- Run the script also for a target that does not exist yet, for example `~/.config/ghostty` on a machine with a linked `~/.config`. chezmoi replaces the linked parent in that case too.
+- If a real target has a linked directory in it, the script names that directory. Run the script on it too.
+- A linked file such as `~/.gitconfig` does not need the script. The chezmoi migration page says that `chezmoi apply` replaces the link with the file contents. The script still works on such a file, and it makes the backup.
 - Do not run `dot_installer.rb` again on a machine that has a group. It asks to replace the real files with links.
 
 ## PII: prompts at `chezmoi init`
