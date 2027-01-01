@@ -7,7 +7,7 @@ The date is the last change on `master`. An old date can mean that the file is s
 
 ## Shell
 
-- [ ] `fish`: `~/.config/fish/` (2026-03). T3 takes the new config of the Mac, not the one on `master`
+- [x] `fish`: `~/.config/fish/` (2026-03). T3 takes the new config of the Mac, not the one on `master`
 - [ ] `shell`: `~/.shell/` (2025-10, 199 commits). bash and zsh both load it. T18
 - [ ] `zsh`: `~/.zshrc`, `~/.zshenv`, `~/.zprofile`, `~/.zsh/` (2025-07). T19
 - [ ] `bash`: `~/.bashrc`, `~/.bash_profile`, `~/.profile`, `~/.bash/` (2025-06). T20
